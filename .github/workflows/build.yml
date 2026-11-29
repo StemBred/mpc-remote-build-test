@@ -1,0 +1,47 @@
+name: build-arm64
+# Builds the plugin on a native arm64 Linux machine (same CPU family as the MPC Sample)
+# and publishes the .so as a release file the MPC can download without a token.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Start time
+        run: echo "T0=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - name: Get Zig 0.13.0 (official tarball, checksum verified)
+        run: |
+          curl -sSfL -o zig.tar.xz https://ziglang.org/download/0.13.0/zig-linux-aarch64-0.13.0.tar.xz
+          echo "041ac42323837eb5624068acd8b00cd5777dac4cf91179e8dad7a7e90dd0c556  zig.tar.xz" | sha256sum -c -
+          tar -xJf zig.tar.xz
+          echo "ZIG=$PWD/zig-linux-aarch64-0.13.0/zig" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          B0=$(date +%s); ./build.sh; B1=$(date +%s)
+          echo "BUILD_SECS=$((B1-B0))" >> "$GITHUB_ENV"
+      - name: Publish release file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out/stereo-delay-arm64.so .
+          sha256sum stereo-delay-arm64.so > stereo-delay-arm64.so.sha256
+          echo "${GITHUB_SHA}" > commit.txt
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create latest stereo-delay-arm64.so stereo-delay-arm64.so.sha256 commit.txt \
+            --title "latest build (${GITHUB_SHA::7})" --notes "Built on ubuntu-24.04-arm from ${GITHUB_SHA}" --target "${GITHUB_SHA}"
+      - name: Summary
+        run: |
+          {
+            echo "| step | value |"; echo "|---|---|"
+            echo "| build seconds | $BUILD_SECS |"
+            echo "| job seconds (runner start to publish) | $(( $(date +%s) - T0 )) |"
+            echo "| sha256 | \`$(cut -c1-16 stereo-delay-arm64.so.sha256)...\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
