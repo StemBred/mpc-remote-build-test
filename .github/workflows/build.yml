@@ -34,6 +34,8 @@ jobs:
           cp out/stereo-delay-arm64.so .
           sha256sum stereo-delay-arm64.so > stereo-delay-arm64.so.sha256
           echo "${GITHUB_SHA}" > commit.txt
+          # Per-commit release: the MPC asks for exactly the build it wants (no stale "latest" cache).
+          gh release create "build-${GITHUB_SHA::7}" stereo-delay-arm64.so stereo-delay-arm64.so.sha256 commit.txt             --title "build ${GITHUB_SHA::7}" --notes "Built on ubuntu-24.04-arm from ${GITHUB_SHA}" --target "${GITHUB_SHA}"
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
           gh release create latest stereo-delay-arm64.so stereo-delay-arm64.so.sha256 commit.txt \
             --title "latest build (${GITHUB_SHA::7})" --notes "Built on ubuntu-24.04-arm from ${GITHUB_SHA}" --target "${GITHUB_SHA}"
