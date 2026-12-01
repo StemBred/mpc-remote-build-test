@@ -128,8 +128,9 @@ public:
                 delayR_.write(dryR + wetR * fb);
             }
 
-            outL[i] = dryL + (wetL - dryL) * mix;
-            outR[i] = dryR + (wetR - dryR) * mix;
+            // TEST D 2026-11-30: whole output -20 dB (x0.1) so the change is easy to hear and measure
+            outL[i] = 0.1f * (dryL + (wetL - dryL) * mix);
+            outR[i] = 0.1f * (dryR + (wetR - dryR) * mix);
         }
     }
 
